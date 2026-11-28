@@ -1,5 +1,6 @@
 package cn.okcl.im.model.entity;
 
+import cn.okcl.im.enums.GroupStatus;
 import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
 
@@ -34,7 +35,7 @@ public class ImGroup implements Serializable {
     /**
      * 群状态 (DEFAULT:正常)
      */
-    private String status;
+    private GroupStatus status;
     /**
      * 群头像
      */

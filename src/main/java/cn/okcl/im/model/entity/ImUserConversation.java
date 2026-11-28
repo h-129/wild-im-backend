@@ -1,5 +1,8 @@
 package cn.okcl.im.model.entity;
 
+import cn.okcl.im.enums.ConversationType;
+import cn.okcl.im.enums.GroupRole;
+import cn.okcl.im.enums.UserConversationStatus;
 import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
 
@@ -30,17 +33,17 @@ public class ImUserConversation implements Serializable {
      */
     private Long conversationId;
     /**
-     * 会话类型
+     * 会话类型 (SINGLE:单聊, GROUP:群聊)
      */
-    private String conversationType;
+    private ConversationType conversationType;
     /**
      * 目标ID (群组ID或对方用户ID)
      */
     private Long targetId;
     /**
-     * 状态
+     * 状态 (NORMAL:正常, HIDDEN:已隐藏, EXITED:已退出, BLOCKED:已拉黑)
      */
-    private String status;
+    private UserConversationStatus status;
     /**
      * 会话备注
      */
@@ -52,7 +55,7 @@ public class ImUserConversation implements Serializable {
     /**
      * 角色 (MEMBER:普通成员, ADMIN:管理员, OWNER:群主)
      */
-    private String role;
+    private GroupRole role;
     /**
      * 当前会话未读消息数
      */

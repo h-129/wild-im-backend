@@ -1,5 +1,6 @@
 package cn.okcl.im.model.entity;
 
+import cn.okcl.im.enums.CallType;
 import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
 
@@ -34,7 +35,7 @@ public class ImCall implements Serializable {
     /**
      * 通话类型 (VOICE:语音, VIDEO:视频)
      */
-    private String type;
+    private CallType type;
     /**
      * 挂断/结束时间
      */

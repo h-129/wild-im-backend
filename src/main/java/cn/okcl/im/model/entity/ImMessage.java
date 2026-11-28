@@ -1,5 +1,6 @@
 package cn.okcl.im.model.entity;
 
+import cn.okcl.im.enums.MessageType;
 import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
 
@@ -46,7 +47,7 @@ public class ImMessage implements Serializable {
     /**
      * 消息类型 (TEXT, IMAGE, VOICE, VIDEO, FILE, WITHDRAW等)
      */
-    private String type;
+    private MessageType type;
     /**
      * 附加信息(JSON格式)
      */

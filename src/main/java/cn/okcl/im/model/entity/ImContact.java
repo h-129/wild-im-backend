@@ -1,5 +1,6 @@
 package cn.okcl.im.model.entity;
 
+import cn.okcl.im.enums.ContactStatus;
 import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
 
@@ -34,7 +35,7 @@ public class ImContact implements Serializable {
     /**
      * 状态 (DEFAULT:正常, BLACK:拉黑)
      */
-    private String status;
+    private ContactStatus status;
     /**
      * 联系人备注
      */

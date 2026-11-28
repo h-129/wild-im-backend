@@ -1,5 +1,7 @@
 package cn.okcl.im.model.entity;
 
+import cn.okcl.im.enums.SystemMessageStatus;
+import cn.okcl.im.enums.SystemMessageType;
 import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
 
@@ -38,11 +40,11 @@ public class ImSystemMessage implements Serializable {
     /**
      * 处理状态 (PENDING:待处理, ACCEPTED:已同意, REJECTED:已拒绝)
      */
-    private String status;
+    private SystemMessageStatus status;
     /**
      * 系统消息类型 (FRIEND_REQUEST, GROUP_INVITE等)
      */
-    private String type;
+    private SystemMessageType type;
     /**
      * 消息内容或申请理由
      */
