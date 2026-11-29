@@ -1,8 +1,12 @@
 package cn.okcl.im.service;
 
 
+import cn.okcl.im.model.dto.MessageQueryDto;
 import cn.okcl.im.model.entity.ImMessage;
+import cn.okcl.im.model.vo.MessageVo;
 import com.baomidou.mybatisplus.spring.service.IService;
+
+import java.util.List;
 
 /**
  * @author 20846
@@ -10,5 +14,11 @@ import com.baomidou.mybatisplus.spring.service.IService;
  * @createDate 2026-11-09 00:02:09
  */
 public interface ImMessageService extends IService<ImMessage> {
-
+    /**
+     * 获取用户消息列表
+     *
+     * @param messageQueryDto 消息查询DTO
+     * @return 消息列表
+     */
+    List<MessageVo> getMessageList(MessageQueryDto messageQueryDto);
 }
