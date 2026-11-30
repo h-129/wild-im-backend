@@ -9,6 +9,13 @@ spring:
   application:
     name: wild-im-backend
   #数据库配置
+  data:
+    redis:
+      database: 4
+      host: 192.168.58.161
+      port: 6380
+      username: root
+      timeout: 3000ms #3秒
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://192.168.58.161:3306/wild_im_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=utf-8
