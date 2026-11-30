@@ -102,7 +102,11 @@ public class ImageServiceImpl implements ImageService {
                 // 传入去掉点号的格式名称，例如 "png" 或 "jpg"
                 compressImage(destFile, thumbFilePath, extension.substring(1));
             } catch (IOException e) {
-                throw new BusinessException(ResultCodeEnum.FAILED, "缩略图生成失败");
+                // 清理已保存的原图，避免留下垃圾文件
+                if (destFile.exists()) {
+                    destFile.delete();
+                }
+                throw new BusinessException(ResultCodeEnum.FAILED, e.getMessage());
             }
             String thumbUrl = String.format("%s/%d/%d/%d/%s", apiPrefix, year, month, day, thumbFileName);
             uploadVo.setThumbUrl(thumbUrl);
