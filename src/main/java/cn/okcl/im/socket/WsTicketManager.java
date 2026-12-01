@@ -49,7 +49,7 @@ public class WsTicketManager {
      * @return 当前登录用户id
      */
     public Long consumeTicket(String ticket) {
-        if (!StringUtils.isEmpty(ticket)) {
+        if (StringUtils.isEmpty(ticket)) {
             return null;
         }
         String key = RedisConstants.WS_TICKET_KEY_PREFIX + ticket;
