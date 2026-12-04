@@ -36,5 +36,6 @@ public class PingMessageHandler implements WsMessageHandler {
         responseMessage.setType(SocketMessageType.PONG);
         responseMessage.setMessage("success");
         SessionManager.sendMessage(userId, responseMessage);
+        log.debug("发送心跳消息, userId: {}", userId);
     }
 }

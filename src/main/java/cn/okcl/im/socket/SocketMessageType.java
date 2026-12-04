@@ -10,6 +10,7 @@ public enum SocketMessageType {
     CONNECT_SUCCESS("CONNECT_SUCCESS", "连接成功"),
     PING("PING", "心跳"),
     PONG("PONG", "心跳响应"),
+    TYPING("TYPING", "正在输入"),
     MESSAGE("MESSAGE", "消息"),
     CALL("CALL", "语音 | 视频通话"),
     CALL_REPLY("CALL_REPLY", "呼叫回复"),
@@ -18,7 +19,7 @@ public enum SocketMessageType {
     CANDIDATE("CANDIDATE", "候选地址"),
     HANGUP("HANGUP", "挂断"),
     ERROR("ERROR", "错误");
-    
+
     private final String type;
     private final String message;
 
