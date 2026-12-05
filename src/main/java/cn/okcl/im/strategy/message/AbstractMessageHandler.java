@@ -5,6 +5,8 @@ import cn.okcl.im.model.dto.SendMessageDto;
 import cn.okcl.im.model.entity.ImMessage;
 import org.springframework.beans.BeanUtils;
 
+import java.util.Date;
+
 /**
  * 抽象消息处理类
  */
@@ -28,6 +30,8 @@ public abstract class AbstractMessageHandler implements MessageContentHandler {
         } else if (sendMessageDto.getConversationType() == ConversationType.GROUP) {
             imMessage.setGroupId(sendMessageDto.getTargetId());
         }
+        //设置创建时间
+        imMessage.setCreateTime(new Date());
         return imMessage;
     }
 

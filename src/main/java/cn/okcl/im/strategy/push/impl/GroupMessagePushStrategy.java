@@ -1,7 +1,7 @@
 package cn.okcl.im.strategy.push.impl;
 
 import cn.okcl.im.enums.ConversationType;
-import cn.okcl.im.model.vo.MessageVo;
+import cn.okcl.im.strategy.push.MessagePushContent;
 import cn.okcl.im.strategy.push.MessagePushStrategy;
 import org.springframework.stereotype.Component;
 
@@ -23,11 +23,10 @@ public class GroupMessagePushStrategy implements MessagePushStrategy {
     /**
      * 推送消息
      *
-     * @param targetId  目标ID（单聊为对方userId，群聊为groupId）
-     * @param messageVo 消息vo
+     * @param messagePushContent 消息推送上下文对象
      */
     @Override
-    public void push(Long targetId, MessageVo messageVo) {
+    public void push(MessagePushContent messagePushContent) {
         // 实现群聊消息推送逻辑
     }
 }
