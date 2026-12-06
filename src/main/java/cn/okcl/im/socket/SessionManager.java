@@ -115,4 +115,28 @@ public class SessionManager {
     public static int size() {
         return SESSION_POOL.size();
     }
+
+    /**
+     * 判断会话是否在线
+     *
+     * @param socketId socket连接id
+     * @return 是否在线
+     */
+    public static boolean isOnline(String socketId) {
+        if (StringUtils.isEmpty(socketId)) {
+            return false;
+        }
+        Session session = SESSION_POOL.get(socketId);
+        return session != null && session.isOpen();
+    }
+
+    /**
+     * 判断用户是否在线
+     *
+     * @param userId 用户id
+     * @return 是否在线
+     */
+    public static boolean isOnline(Long userId) {
+        return userId != null && isOnline(String.valueOf(userId));
+    }
 }

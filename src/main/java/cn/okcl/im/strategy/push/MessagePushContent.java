@@ -18,4 +18,8 @@ public class MessagePushContent {
      * 消息vo
      */
     private MessageVo messageVo;
+    /**
+     * 发送者默认展示名（单聊为发送者账号昵称，群聊为发送者群昵称，未设则降级为账号昵称）
+     */
+    private String defaultName;
 }

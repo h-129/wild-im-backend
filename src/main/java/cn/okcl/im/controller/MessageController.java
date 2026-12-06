@@ -2,6 +2,7 @@ package cn.okcl.im.controller;
 
 import cn.okcl.im.common.Result;
 import cn.okcl.im.model.dto.MessageQueryDto;
+import cn.okcl.im.model.dto.SendMessageDto;
 import cn.okcl.im.model.vo.MessageVo;
 import cn.okcl.im.service.ImMessageService;
 import lombok.RequiredArgsConstructor;
@@ -32,5 +33,17 @@ public class MessageController {
     public Result<List<MessageVo>> list(@Validated @RequestBody MessageQueryDto messageQueryDto) {
         List<MessageVo> messageVos = imMessageService.getMessageList(messageQueryDto);
         return Result.success(messageVos);
+    }
+
+    /**
+     * 发送消息
+     *
+     * @param sendMessageDto 发送消息DTO
+     * @return 发送结果结果
+     */
+    @PostMapping("/send")
+    public Result<MessageVo> sendMessage(@Validated @RequestBody SendMessageDto sendMessageDto) {
+        MessageVo messageVo = imMessageService.sendMessage(sendMessageDto);
+        return Result.success(messageVo);
     }
 }
