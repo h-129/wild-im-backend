@@ -35,6 +35,7 @@ public class ImConversationServiceImpl extends ServiceImpl<ImConversationMapper,
     private final ImUserMapper imUserMapper;
     private final ImContactMapper imContactMapper;
     private final ImGroupMapper imGroupMapper;
+    private final ImGroupMemberMapper imGroupMemberMapper;
 
     /**
      * 获取所有会话
@@ -73,12 +74,6 @@ public class ImConversationServiceImpl extends ServiceImpl<ImConversationMapper,
                 .map(ImUserConversation::getTargetId)
                 .distinct()
                 .toList();
-        //4.群聊会话id
-        List<Long> groupConvIds = ucList.stream()
-                .filter(uc -> uc.getConversationType() == ConversationType.GROUP)
-                .map(ImUserConversation::getConversationId)
-                .distinct()
-                .toList();
         //批量查询会话主表信息 (im_conversation)
         Map<Long, ImConversation> convMap = this.listByIds(convIds).stream()
                 .collect(Collectors.toMap(ImConversation::getId, Function.identity()));
@@ -110,12 +105,22 @@ public class ImConversationServiceImpl extends ServiceImpl<ImConversationMapper,
                         .in(ImContact::getContactUserId, singleTargetUserIds)
         ).stream().collect(Collectors.toMap(ImContact::getContactUserId, Function.identity(), (a, b) -> a));
 
-        // 批量查群信息&统计群有效成员数
+        // 批量查群信息 & 用户的群备注 & 统计群有效成员数
         Map<Long, ImGroup> groupMap = CollectionUtils.isEmpty(groupIds)
                 ? Collections.emptyMap()
                 : imGroupMapper.selectByIds(groupIds).stream()
                 .collect(Collectors.toMap(ImGroup::getId, Function.identity()));
-        Map<Long, Integer> groupMemberCountMap = countGroupMembers(groupConvIds);
+        Map<Long, String> groupRemarkMap = CollectionUtils.isEmpty(groupIds)
+                ? Collections.emptyMap()
+                : imGroupMemberMapper.selectList(
+                        new LambdaQueryWrapper<ImGroupMember>()
+                                .select(ImGroupMember::getGroupId, ImGroupMember::getRemark)
+                                .eq(ImGroupMember::getUserId, userId)
+                                .in(ImGroupMember::getGroupId, groupIds)
+                ).stream()
+                .filter(gm -> StringUtils.hasText(gm.getRemark()))
+                .collect(Collectors.toMap(ImGroupMember::getGroupId, ImGroupMember::getRemark, (a, b) -> a));
+        Map<Long, Integer> groupMemberCountMap = countGroupMembers(groupIds);
         // 组装 ConversationVo 列表
         List<ConversationVo> voList = new ArrayList<>(ucList.size());
         for (ImUserConversation uc : ucList) {
@@ -144,13 +149,14 @@ public class ImConversationServiceImpl extends ServiceImpl<ImConversationMapper,
                 vo.setAvatar(targetUser != null ? targetUser.getAvatar() : null);
             } else {
                 ImGroup group = groupMap.get(uc.getTargetId());
+                String groupRemark = groupRemarkMap.get(uc.getTargetId());
                 // 优先级：用户给群设的备注 > 群名称
-                String title = StringUtils.hasText(uc.getRemark())
-                        ? uc.getRemark()
+                String title = StringUtils.hasText(groupRemark)
+                        ? groupRemark
                         : (group != null ? group.getName() : "未知群聊");
                 vo.setTitle(title);
                 vo.setAvatar(group != null ? group.getAvatar() : null);
-                vo.setGroupMemberCount(groupMemberCountMap.getOrDefault(conv.getId(), 0));
+                vo.setGroupMemberCount(groupMemberCountMap.getOrDefault(uc.getTargetId(), 0));
             }
 
             //  组装最新消息
@@ -181,18 +187,17 @@ public class ImConversationServiceImpl extends ServiceImpl<ImConversationMapper,
     /**
      * 统计每个群聊的有效成员数量
      */
-    private Map<Long, Integer> countGroupMembers(List<Long> groupConvIds) {
-        if (CollectionUtils.isEmpty(groupConvIds)) {
+    private Map<Long, Integer> countGroupMembers(List<Long> groupIds) {
+        if (CollectionUtils.isEmpty(groupIds)) {
             return Collections.emptyMap();
         }
-        List<ImUserConversation> members = imUserConversationMapper.selectList(
-                new LambdaQueryWrapper<ImUserConversation>()
-                        .select(ImUserConversation::getConversationId)
-                        .in(ImUserConversation::getConversationId, groupConvIds)
-                        .ne(ImUserConversation::getStatus, UserConversationStatus.EXITED)
+        List<ImGroupMember> members = imGroupMemberMapper.selectList(
+                new LambdaQueryWrapper<ImGroupMember>()
+                        .select(ImGroupMember::getGroupId)
+                        .in(ImGroupMember::getGroupId, groupIds)
         );
         return members.stream().collect(Collectors.groupingBy(
-                ImUserConversation::getConversationId,
+                ImGroupMember::getGroupId,
                 Collectors.collectingAndThen(Collectors.counting(), Long::intValue)
         ));
     }
@@ -209,7 +214,3 @@ public class ImConversationServiceImpl extends ServiceImpl<ImConversationMapper,
         return vo;
     }
 }
-
-
-
-

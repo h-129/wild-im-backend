@@ -34,7 +34,7 @@ public class ImConversation implements Serializable {
      */
     private Long latestMessageId;
     /**
-     * 会话状态 (NORMAL:正常, MUTED:全员禁言, DISBANDED:已解散, BANNED:已封禁)
+     * 会话状态 (NORMAL:正常, BANNED:已封禁)
      */
     private ConversationStatus status;
     /**

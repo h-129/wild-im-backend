@@ -1,7 +1,10 @@
 package cn.okcl.im.service;
 
 import cn.okcl.im.model.entity.ImContact;
+import cn.okcl.im.model.vo.ContactVo;
 import com.baomidou.mybatisplus.spring.service.IService;
+
+import java.util.List;
 
 
 /**
@@ -10,5 +13,11 @@ import com.baomidou.mybatisplus.spring.service.IService;
  * @createDate 2026-11-09 00:02:08
  */
 public interface ImContactService extends IService<ImContact> {
-
+    /**
+     * 获取所有联系人
+     *
+     * @param loginUserId 登录用户ID
+     * @return 联系人列表
+     */
+    List<ContactVo> getAllContact(Long loginUserId);
 }

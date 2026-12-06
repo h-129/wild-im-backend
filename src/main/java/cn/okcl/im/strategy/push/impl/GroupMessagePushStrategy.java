@@ -1,8 +1,8 @@
 package cn.okcl.im.strategy.push.impl;
 
 import cn.okcl.im.enums.ConversationType;
-import cn.okcl.im.mapper.ImUserConversationMapper;
-import cn.okcl.im.model.entity.ImUserConversation;
+import cn.okcl.im.mapper.ImGroupMemberMapper;
+import cn.okcl.im.model.entity.ImGroupMember;
 import cn.okcl.im.strategy.push.AbstractMessagePushStrategy;
 import cn.okcl.im.strategy.push.MessagePushContent;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -17,7 +17,7 @@ import java.util.List;
 @Component
 @RequiredArgsConstructor
 public class GroupMessagePushStrategy extends AbstractMessagePushStrategy {
-    private final ImUserConversationMapper imUserConversationMapper;
+    private final ImGroupMemberMapper imGroupMemberMapper;
 
     /**
      * 获取支持的会话类型
@@ -37,13 +37,14 @@ public class GroupMessagePushStrategy extends AbstractMessagePushStrategy {
      */
     @Override
     protected List<Long> resolveReceiverIds(MessagePushContent messagePushContent) {
-        //目标ID是群ID，从群表中查询群成员ID
-        Long conversationId = messagePushContent.getMessageVo().getConversationId();
-        return imUserConversationMapper.selectList(
-                        new LambdaQueryWrapper<ImUserConversation>()
-                                .eq(ImUserConversation::getConversationId, conversationId)
+        // 目标ID是群ID，从群成员表中查询当前在群的成员ID
+        Long groupId = messagePushContent.getTargetId();
+        return imGroupMemberMapper.selectList(
+                        new LambdaQueryWrapper<ImGroupMember>()
+                                .select(ImGroupMember::getUserId)
+                                .eq(ImGroupMember::getGroupId, groupId)
                 ).stream()
-                .map(ImUserConversation::getUserId)
+                .map(ImGroupMember::getUserId)
                 .toList();
     }
 }

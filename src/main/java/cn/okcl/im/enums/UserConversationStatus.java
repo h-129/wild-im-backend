@@ -12,9 +12,7 @@ import lombok.Getter;
 @AllArgsConstructor
 public enum UserConversationStatus {
     NORMAL("NORMAL", "正常"),
-    HIDDEN("HIDDEN", "已隐藏"),
-    EXITED("EXITED", "已退出"),
-    BLOCKED("BLOCKED", "已拉黑");
+    HIDDEN("HIDDEN", "已隐藏");
 
     @EnumValue
     @JsonValue

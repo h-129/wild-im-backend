@@ -102,7 +102,7 @@ public abstract class AbstractMessagePushStrategy implements MessagePushStrategy
         //有好友备注名，就用备注名 ，否则用默认名称
         String displayName = StringUtils.isNotEmpty(remark)
                 ? remark : messagePushContent.getDefaultName();
-        messageVo.setFileName(displayName);
+        messageVo.setFromUserName(displayName);
         return messageVo;
     }
 }

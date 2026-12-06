@@ -52,6 +52,7 @@ public class ImMessageServiceImpl extends ServiceImpl<ImMessageMapper, ImMessage
     private final MessageHandlerFactory messageHandlerFactory;
     private final MessagePushFactory messagePushFactory;
     private final ImConversationMapper imConversationMapper;
+    private final ImGroupMemberMapper imGroupMemberMapper;
 
     /**
      * 获取用户消息列表
@@ -107,13 +108,13 @@ public class ImMessageServiceImpl extends ServiceImpl<ImMessageMapper, ImMessage
 
         Map<Long, String> groupNickMap = Collections.emptyMap();
         if (currentUc.getConversationType() == ConversationType.GROUP) {
-            groupNickMap = imUserConversationMapper.selectList(
-                            new LambdaQueryWrapper<ImUserConversation>()
-                                    .eq(ImUserConversation::getConversationId, messageQueryDto.getConversationId())
-                                    .in(ImUserConversation::getUserId, senderIds)
+            groupNickMap = imGroupMemberMapper.selectList(
+                            new LambdaQueryWrapper<ImGroupMember>()
+                                    .eq(ImGroupMember::getGroupId, currentUc.getTargetId())
+                                    .in(ImGroupMember::getUserId, senderIds)
                     ).stream()
-                    .filter(uc -> StringUtils.hasText(uc.getNickname()))
-                    .collect(Collectors.toMap(ImUserConversation::getUserId, ImUserConversation::getNickname, (a, b) -> a));
+                    .filter(gm -> StringUtils.hasText(gm.getNickname()))
+                    .collect(Collectors.toMap(ImGroupMember::getUserId, ImGroupMember::getNickname, (a, b) -> a));
         }
 
         // 5. 组装 MessageVo
@@ -166,6 +167,17 @@ public class ImMessageServiceImpl extends ServiceImpl<ImMessageMapper, ImMessage
         // 以数据库中的会话类型为准，防止前端篡改
         ConversationType conversationType = currentUc.getConversationType();
         sendMessageDto.setConversationType(conversationType);
+        ImGroupMember currentMember = null;
+        if (conversationType == ConversationType.GROUP) {
+            currentMember = imGroupMemberMapper.selectOne(
+                    new LambdaQueryWrapper<ImGroupMember>()
+                            .eq(ImGroupMember::getGroupId, currentUc.getTargetId())
+                            .eq(ImGroupMember::getUserId, loginUserId)
+            );
+            if (currentMember == null) {
+                throw new BusinessException(ResultCodeEnum.PARAM_ERROR, "您已不在该群聊中，无法发送消息");
+            }
+        }
         //获取内容处理器，对不同消息进行一个字段校验并且转换成数据库表映射对象
         MessageContentHandler messageContentHandler = messageHandlerFactory.getHandler(sendMessageDto.getType());
         ImMessage imMessage = messageContentHandler.buildAndValidate(sendMessageDto);
@@ -197,8 +209,8 @@ public class ImMessageServiceImpl extends ServiceImpl<ImMessageMapper, ImMessage
             throw new BusinessException(ResultCodeEnum.PARAM_ERROR, "发送者不存在");
         }
         //计算发送者的 defaultName（群聊优先取群昵称，单聊或未设群昵称取账号昵称）
-        String defaultName = currentUc.getConversationType() == ConversationType.GROUP && StringUtils.hasText(currentUc.getNickname())
-                ? currentUc.getNickname()
+        String defaultName = currentMember != null && StringUtils.hasText(currentMember.getNickname())
+                ? currentMember.getNickname()
                 : sender.getNickname();
         //组装返回给发送者自己的视图对象
         MessageVo messageVo = new MessageVo();
