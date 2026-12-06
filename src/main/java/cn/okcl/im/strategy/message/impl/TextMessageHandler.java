@@ -18,7 +18,10 @@ public class TextMessageHandler extends AbstractMessageHandler {
      */
     @Override
     protected void validate(SendMessageDto sendMessageDto) {
-
+        String content = sendMessageDto.getContent();
+        if (content == null || content.isEmpty()) {
+            throw new IllegalArgumentException("文本消息内容不能为空");
+        }
     }
 
     /**
