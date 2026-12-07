@@ -25,7 +25,7 @@ public class GroupController {
      *
      * @return 群组列表
      */
-    @GetMapping("/joined")
+    @GetMapping("/list")
     public Result<List<GroupVo>> getJoinedGroupList() {
         Long loginUserId = UserHolder.getUserId();
         List<GroupVo> groupList = imGroupService.getJoinedGroupList(loginUserId);

@@ -62,8 +62,8 @@ public class ImContactServiceImpl extends ServiceImpl<ImContactMapper, ImContact
                 continue; //防止用户已经注销
             }
             ContactVo contactVo = new ContactVo();
-            contactVo.setId(imContact.getId());
-            contactVo.setContactUserId(imContact.getContactUserId());
+            contactVo.setId(imContact.getContactUserId());
+            contactVo.setContactId(imContact.getId());
             contactVo.setContactAvatar(imUser.getAvatar());
             contactVo.setContactRemark(imContact.getRemark());
             contactVo.setContactNickname(imUser.getNickname());
