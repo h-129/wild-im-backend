@@ -1,5 +1,6 @@
 package cn.okcl.im.model.entity;
 
+import cn.okcl.im.enums.GroupMemberRole;
 import cn.okcl.im.enums.GroupMemberStatus;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
@@ -38,7 +39,7 @@ public class ImGroupMember implements Serializable {
     /**
      * 成员角色 (MEMBER:普通成员, ADMIN:管理员, OWNER:群主)
      */
-    private String role;
+    private GroupMemberRole role;
     /**
      * 用户在群中的昵称
      */

@@ -10,7 +10,7 @@ import lombok.Getter;
  */
 @Getter
 @AllArgsConstructor
-public enum GroupRole {
+public enum GroupMemberRole {
     OWNER("OWNER", "群主"),
     ADMIN("ADMIN", "管理员"),
     MEMBER("MEMBER", "普通成员");

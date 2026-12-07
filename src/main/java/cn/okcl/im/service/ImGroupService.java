@@ -2,7 +2,10 @@ package cn.okcl.im.service;
 
 
 import cn.okcl.im.model.entity.ImGroup;
+import cn.okcl.im.model.vo.GroupVo;
 import com.baomidou.mybatisplus.spring.service.IService;
+
+import java.util.List;
 
 /**
  * @author 20846
@@ -10,5 +13,11 @@ import com.baomidou.mybatisplus.spring.service.IService;
  * @createDate 2026-11-09 00:02:08
  */
 public interface ImGroupService extends IService<ImGroup> {
-
+    /**
+     * 获取用户加入的群组列表
+     *
+     * @param loginUserId 登录用户ID
+     * @return 群组列表
+     */
+    List<GroupVo> getJoinedGroupList(Long loginUserId);
 }
