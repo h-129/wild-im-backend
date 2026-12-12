@@ -4,6 +4,7 @@ import lombok.Data;
 
 /**
  * 联系人VO
+ * 用于显示联系人列表
  */
 @Data
 public class ContactVo {

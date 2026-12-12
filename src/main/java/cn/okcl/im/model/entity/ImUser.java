@@ -41,6 +41,10 @@ public class ImUser implements Serializable {
      */
     private String nickname;
     /**
+     * 个性签名
+     */
+    private String motto;
+    /**
      * 性别 (0:未知, 1:男, 2:女)
      */
     private Integer sex;

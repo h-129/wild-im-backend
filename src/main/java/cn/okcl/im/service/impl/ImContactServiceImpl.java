@@ -1,14 +1,19 @@
 package cn.okcl.im.service.impl;
 
+import cn.okcl.im.enums.ResultCodeEnum;
+import cn.okcl.im.exception.BusinessException;
 import cn.okcl.im.mapper.ImContactMapper;
 import cn.okcl.im.mapper.ImUserMapper;
 import cn.okcl.im.model.entity.ImContact;
 import cn.okcl.im.model.entity.ImUser;
+import cn.okcl.im.model.vo.ContactDetailVo;
 import cn.okcl.im.model.vo.ContactVo;
 import cn.okcl.im.service.ImContactService;
+import cn.okcl.im.utils.UserHolder;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 
@@ -70,6 +75,40 @@ public class ImContactServiceImpl extends ServiceImpl<ImContactMapper, ImContact
             contactVoList.add(contactVo);
         }
         return contactVoList;
+    }
+
+    /**
+     * 获取联系人详情
+     *
+     * @param id 联系人ID
+     * @return 联系人详情
+     */
+    @Override
+    public ContactDetailVo getContactDetail(Long id) {
+        //获取当前登录用户id
+        Long loginUserId = UserHolder.getUserId();
+        if (id == null || id < 1) {
+            throw new BusinessException(ResultCodeEnum.PARAM_ERROR, "联系人ID不合法");
+        }
+        //查询联系人表中对应的记录
+        ImContact imContact = imContactMapper.selectOne(
+                new LambdaQueryWrapper<ImContact>()
+                        .eq(ImContact::getUserId, loginUserId)
+                        .eq(ImContact::getContactUserId, id)
+        );
+        if (imContact == null) {
+            throw new BusinessException(ResultCodeEnum.PARAM_ERROR, "联系人不存在");
+        }
+        //查询用户表中对应的记录
+        ImUser imUser = imUserMapper.selectById(id);
+        if (imUser == null) {
+            throw new BusinessException(ResultCodeEnum.PARAM_ERROR, "用户不存在");
+        }
+        ContactDetailVo contactDetailVo = new ContactDetailVo();
+        BeanUtils.copyProperties(imUser, contactDetailVo);
+        contactDetailVo.setRemark(imContact.getRemark());
+        contactDetailVo.setStatus(imContact.getStatus());
+        return contactDetailVo;
     }
 }
 
