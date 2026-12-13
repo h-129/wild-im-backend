@@ -6,15 +6,19 @@ import cn.okcl.im.enums.ResultCodeEnum;
 import cn.okcl.im.enums.UserConversationStatus;
 import cn.okcl.im.exception.BusinessException;
 import cn.okcl.im.mapper.*;
+import cn.okcl.im.model.dto.ConversationOpenDto;
 import cn.okcl.im.model.entity.*;
 import cn.okcl.im.model.vo.ConversationVo;
 import cn.okcl.im.model.vo.MessageVo;
 import cn.okcl.im.service.ImConversationService;
+import cn.okcl.im.utils.UserHolder;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import lombok.AllArgsConstructor;
 import org.springframework.beans.BeanUtils;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
 
@@ -36,6 +40,7 @@ public class ImConversationServiceImpl extends ServiceImpl<ImConversationMapper,
     private final ImContactMapper imContactMapper;
     private final ImGroupMapper imGroupMapper;
     private final ImGroupMemberMapper imGroupMemberMapper;
+    private final ImConversationMapper imConversationMapper;
 
     /**
      * 获取所有会话
@@ -185,6 +190,59 @@ public class ImConversationServiceImpl extends ServiceImpl<ImConversationMapper,
     }
 
     /**
+     * 开启会话
+     *
+     * @param conversationOpenDto 会话开启DTO
+     * @return 会话ID
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Long openConversation(ConversationOpenDto conversationOpenDto) {
+        Long loginUserId = UserHolder.getUserId();
+        Long targetId = conversationOpenDto.getTargetId();
+        ConversationType conversationType = conversationOpenDto.getConversationType();
+        if (conversationType == ConversationType.SINGLE && loginUserId.equals(targetId)) {
+            throw new BusinessException(ResultCodeEnum.PARAM_ERROR, "不能与自己开启会话");
+        }
+        //先查询当前用户的会话记录
+        ImUserConversation myCon = imUserConversationMapper.selectOne(
+                new LambdaQueryWrapper<ImUserConversation>()
+                        .eq(ImUserConversation::getUserId, loginUserId)
+                        .eq(ImUserConversation::getTargetId, targetId)
+                        .eq(ImUserConversation::getConversationType, conversationType)
+        );
+        //如果存在会话记录，直接返回会话ID并且更新会话状态为NORMAL
+        if (myCon != null) {
+            if (UserConversationStatus.HIDDEN.equals(myCon.getStatus())) {
+                myCon.setStatus(UserConversationStatus.NORMAL);
+                imUserConversationMapper.updateById(myCon);
+            }
+            return myCon.getConversationId();
+        }
+        try {
+            //不存在按照会话类型创建会话
+            if (conversationType == ConversationType.SINGLE) {
+                return initSingleConversation(loginUserId, targetId);
+            } else if (conversationType == ConversationType.GROUP) {
+                return initGroupConversation(loginUserId, targetId);
+            }
+            throw new BusinessException(ResultCodeEnum.PARAM_ERROR, "会话类型错误");
+        } catch (DuplicateKeyException e) {
+            //并发兜底，唯一索引拦截后直接重查
+            ImUserConversation existCon = imUserConversationMapper.selectOne(
+                    new LambdaQueryWrapper<ImUserConversation>()
+                            .eq(ImUserConversation::getUserId, loginUserId)
+                            .eq(ImUserConversation::getTargetId, targetId)
+                            .eq(ImUserConversation::getConversationType, conversationType)
+            );
+            if (existCon != null) {
+                return existCon.getConversationId();
+            }
+            throw e;
+        }
+    }
+
+    /**
      * 统计每个群聊的有效成员数量
      */
     private Map<Long, Integer> countGroupMembers(List<Long> groupIds) {
@@ -212,5 +270,104 @@ public class ImConversationServiceImpl extends ServiceImpl<ImConversationMapper,
         vo.setFromUserAvatar(sender != null ? sender.getAvatar() : null);
         vo.setSendTime(msg.getCreateTime());
         return vo;
+    }
+
+    /**
+     * 初始化单聊会话
+     *
+     * @param loginUserId 登录用户ID
+     * @param targetId    目标用户ID
+     * @return 会话ID(会话表conversation_id)
+     */
+    private Long initSingleConversation(Long loginUserId, Long targetId) {
+        //校验两人是否为好友关系
+        Long contactCount = imContactMapper.selectCount(
+                new LambdaQueryWrapper<ImContact>()
+                        .eq(ImContact::getUserId, loginUserId)
+                        .eq(ImContact::getContactUserId, targetId)
+        );
+        if (contactCount == 0) {
+            throw new BusinessException(ResultCodeEnum.PARAM_ERROR, "两人不是好友关系");
+        }
+        //查一下对方是否已有该条会话记录(防止重复创建会话记录)
+        ImUserConversation peerConv = imUserConversationMapper.selectOne(
+                new LambdaQueryWrapper<ImUserConversation>()
+                        .eq(ImUserConversation::getUserId, targetId)
+                        .eq(ImUserConversation::getConversationType, ConversationType.SINGLE)
+                        .eq(ImUserConversation::getTargetId, loginUserId)
+        );
+        Long conversationId;
+        if (peerConv != null) {
+            //复用对方的会话Id,让自己这边的会话状态为NORMAL
+            conversationId = peerConv.getConversationId();
+            insertUserConversation(loginUserId, conversationId, ConversationType.SINGLE, targetId, UserConversationStatus.NORMAL);
+        } else {
+            //双方从来没有聊过,创建新的会话记录,先建立会话主表再建立用户关联会话记录
+            ImConversation imConversation = new ImConversation();
+            imConversation.setType(ConversationType.SINGLE);
+            imConversationMapper.insert(imConversation);
+            conversationId = imConversation.getId();
+            //自己的设为NORMAL对方设为HIDDEN
+            insertUserConversation(loginUserId, conversationId, ConversationType.SINGLE, targetId, UserConversationStatus.NORMAL);
+            insertUserConversation(targetId, conversationId, ConversationType.SINGLE, loginUserId, UserConversationStatus.HIDDEN);
+        }
+        return conversationId;
+    }
+
+    /**
+     * 初始化群聊会话
+     *
+     * @param loginUserId 登录用户ID
+     * @param groupId     群ID
+     * @return 会话ID(会话表conversation_id)
+     */
+    private Long initGroupConversation(Long loginUserId, Long groupId) {
+        //校验群状态是否正常
+        ImGroup imGroup = imGroupMapper.selectById(groupId);
+        if (imGroup == null) {
+            throw new BusinessException(ResultCodeEnum.PARAM_ERROR, "群不存在或已解散");
+        }
+        //校验当前用户是否在群里
+        Long memberCount = imGroupMemberMapper.selectCount(
+                new LambdaQueryWrapper<ImGroupMember>()
+                        .eq(ImGroupMember::getUserId, loginUserId)
+                        .eq(ImGroupMember::getGroupId, groupId)
+        );
+        if (memberCount == 0) {
+            throw new BusinessException(ResultCodeEnum.PARAM_ERROR, "你已不在群聊中");
+        }
+        // 从 im_user_conversation 查任意一位同群成员的会话ID直接复用
+        ImUserConversation anyMemberConv = imUserConversationMapper.selectOne(
+                new LambdaQueryWrapper<ImUserConversation>()
+                        .eq(ImUserConversation::getConversationType, ConversationType.GROUP)
+                        .eq(ImUserConversation::getTargetId, groupId)
+                        .last("LIMIT 1")
+        );
+        Long conversationId;
+        if (anyMemberConv != null) {
+            conversationId = anyMemberConv.getConversationId();
+        } else {
+            //兜底,创建新的会话记录,先建立会话主表再建立用户关联会话记录
+            ImConversation newConv = new ImConversation();
+            newConv.setType(ConversationType.GROUP);
+            imConversationMapper.insert(newConv);
+            conversationId = newConv.getId();
+        }
+        //给当前登录用户补一条会话记录,状态为NORMAL,未读消息数为0
+        insertUserConversation(loginUserId, conversationId, ConversationType.GROUP, groupId, UserConversationStatus.NORMAL);
+        return conversationId;
+    }
+
+    //插入用户会话记录
+    private void insertUserConversation(Long userId, Long conversationId,
+                                        ConversationType type, Long targetId, UserConversationStatus status) {
+        ImUserConversation uc = new ImUserConversation();
+        uc.setUserId(userId);
+        uc.setConversationId(conversationId);
+        uc.setConversationType(type);
+        uc.setTargetId(targetId);
+        uc.setStatus(status);
+        uc.setUnreadMessageCount(0);
+        imUserConversationMapper.insert(uc);
     }
 }

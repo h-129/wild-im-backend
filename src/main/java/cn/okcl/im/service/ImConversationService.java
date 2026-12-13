@@ -1,6 +1,7 @@
 package cn.okcl.im.service;
 
 
+import cn.okcl.im.model.dto.ConversationOpenDto;
 import cn.okcl.im.model.entity.ImConversation;
 import cn.okcl.im.model.vo.ConversationVo;
 import com.baomidou.mybatisplus.spring.service.IService;
@@ -20,4 +21,12 @@ public interface ImConversationService extends IService<ImConversation> {
      * @return 会话列表
      */
     List<ConversationVo> getAllConversation(Long userId);
+
+    /**
+     * 开启会话
+     *
+     * @param conversationOpenDto 会话开启DTO
+     * @return 会话ID
+     */
+    Long openConversation(ConversationOpenDto conversationOpenDto);
 }
