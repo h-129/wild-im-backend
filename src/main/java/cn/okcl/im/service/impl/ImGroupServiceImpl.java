@@ -2,12 +2,19 @@ package cn.okcl.im.service.impl;
 
 
 import cn.okcl.im.enums.GroupStatus;
+import cn.okcl.im.enums.ResultCodeEnum;
+import cn.okcl.im.exception.BusinessException;
 import cn.okcl.im.mapper.ImGroupMapper;
 import cn.okcl.im.mapper.ImGroupMemberMapper;
+import cn.okcl.im.mapper.ImUserMapper;
 import cn.okcl.im.model.entity.ImGroup;
 import cn.okcl.im.model.entity.ImGroupMember;
+import cn.okcl.im.model.entity.ImUser;
+import cn.okcl.im.model.vo.GroupDetailVo;
+import cn.okcl.im.model.vo.GroupMemberVo;
 import cn.okcl.im.model.vo.GroupVo;
 import cn.okcl.im.service.ImGroupService;
+import cn.okcl.im.utils.UserHolder;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import lombok.RequiredArgsConstructor;
@@ -16,10 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.ObjectUtils;
 import org.springframework.util.StringUtils;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -32,6 +36,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class ImGroupServiceImpl extends ServiceImpl<ImGroupMapper, ImGroup> implements ImGroupService {
     private final ImGroupMemberMapper imGroupMemberMapper;
+    private final ImGroupMapper imGroupMapper;
+    private final ImUserMapper imUserMapper;
 
     /**
      * 获取用户加入的群组列表
@@ -96,6 +102,90 @@ public class ImGroupServiceImpl extends ServiceImpl<ImGroupMapper, ImGroup> impl
         });
         return groupVos;
     }
+
+    /**
+     * 获取群组详情
+     *
+     * @param id 群组ID
+     * @return 群组详情
+     */
+    @Override
+    public GroupDetailVo getGroupDetail(Long id) {
+        if (id == null || id <= 0L) {
+            throw new BusinessException(ResultCodeEnum.PARAM_ERROR, "群组ID不能为空");
+        }
+        // 1. 查询群组信息
+        ImGroup imGroup = imGroupMapper.selectById(id);
+        if (imGroup == null) {
+            throw new BusinessException(ResultCodeEnum.PARAM_ERROR, "群组不存在");
+        }
+
+        // 2. 校验当前用户是否在群内，并获取其群内昵称
+        Long loginUserId = UserHolder.getUserId();
+        ImGroupMember myMember = imGroupMemberMapper.selectOne(
+                new LambdaQueryWrapper<ImGroupMember>()
+                        .eq(ImGroupMember::getGroupId, id)
+                        .eq(ImGroupMember::getUserId, loginUserId)
+        );
+        if (myMember == null) {
+            throw new BusinessException(ResultCodeEnum.PARAM_ERROR, "你已不在该群聊中");
+        }
+
+        // 3. 查询群总人数 & 前 9 名预览成员（群主 -> 管理员 -> 普通成员）
+        Long totalCount = imGroupMemberMapper.selectCount(
+                new LambdaQueryWrapper<ImGroupMember>()
+                        .eq(ImGroupMember::getGroupId, id)
+        );
+        List<ImGroupMember> imGroupMembers = imGroupMemberMapper.selectList(
+                new LambdaQueryWrapper<ImGroupMember>()
+                        .eq(ImGroupMember::getGroupId, id)
+                        .last("ORDER BY CASE role " +
+                                "WHEN 'OWNER' THEN 1 " +
+                                "WHEN 'ADMIN' THEN 2 " +
+                                "ELSE 3 END ASC, create_time ASC LIMIT 9")
+        );
+
+        // 4. 一次性批量查询预览成员的用户信息（消除 N+1 查询）
+        Set<Long> userIds = imGroupMembers.stream()
+                .map(ImGroupMember::getUserId)
+                .collect(Collectors.toSet());
+        if (imGroup.getCreateUserId() != null) {
+            userIds.add(imGroup.getCreateUserId());
+        }
+        Map<Long, ImUser> userMap = userIds.isEmpty()
+                ? Collections.emptyMap()
+                : imUserMapper.selectByIds(userIds).stream()
+                .collect(Collectors.toMap(ImUser::getId, Function.identity()));
+
+        // 5. 构建 GroupDetailVo
+        GroupDetailVo groupDetailVo = new GroupDetailVo();
+        BeanUtils.copyProperties(imGroup, groupDetailVo);
+        groupDetailVo.setMemberCount(totalCount.intValue());
+        groupDetailVo.setMyGroupNickname(myMember.getNickname());
+        groupDetailVo.setMyRole(myMember.getRole());
+        // SQL 已保证 OWNER 排在第一位，直接取第 0 条即可
+        ImUser ownerUser = userMap.get(imGroupMembers.get(0).getUserId());
+        groupDetailVo.setOwnerName(ownerUser != null ? ownerUser.getNickname() : "未知用户");
+        // 6. 组装前 9 名成员预览列表
+        List<GroupMemberVo> previewMembers = imGroupMembers.stream().map(member -> {
+            GroupMemberVo vo = new GroupMemberVo();
+            BeanUtils.copyProperties(member, vo);
+            ImUser user = userMap.get(member.getUserId());
+            if (user != null) {
+                if (!StringUtils.hasText(member.getNickname())) {
+                    vo.setNickname(user.getNickname());
+                }
+                vo.setAvatar(user.getAvatar());
+            } else if (!StringUtils.hasText(member.getNickname())) {
+                vo.setNickname("已注销用户");
+            }
+            return vo;
+        }).collect(Collectors.toList());
+
+        groupDetailVo.setPreviewMembers(previewMembers);
+        return groupDetailVo;
+    }
+
 }
 
 

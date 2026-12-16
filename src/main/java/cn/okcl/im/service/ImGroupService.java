@@ -2,6 +2,7 @@ package cn.okcl.im.service;
 
 
 import cn.okcl.im.model.entity.ImGroup;
+import cn.okcl.im.model.vo.GroupDetailVo;
 import cn.okcl.im.model.vo.GroupVo;
 import com.baomidou.mybatisplus.spring.service.IService;
 
@@ -20,4 +21,12 @@ public interface ImGroupService extends IService<ImGroup> {
      * @return 群组列表
      */
     List<GroupVo> getJoinedGroupList(Long loginUserId);
+
+    /**
+     * 获取群组详情
+     *
+     * @param id 群组ID
+     * @return 群组详情
+     */
+    GroupDetailVo getGroupDetail(Long id);
 }
