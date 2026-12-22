@@ -26,7 +26,7 @@ import java.util.UUID;
 @Service
 public class ImageServiceImpl implements ImageService {
     //允许上传的文件类型
-    private static final Set<String> WHITE_IMAGE_TYPES = Set.of(".jpg", ".jpeg", ".png", ".gif");
+    private static final Set<String> WHITE_IMAGE_TYPES = Set.of(".jpg", ".jpeg", ".png", ".webp");
 
     // 最大文件大小：10MB
     private static final long MAX_FILE_SIZE = 1024 * 1024 * 10;

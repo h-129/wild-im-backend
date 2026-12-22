@@ -4,6 +4,7 @@ package cn.okcl.im.service.impl;
 import cn.okcl.im.enums.ResultCodeEnum;
 import cn.okcl.im.exception.BusinessException;
 import cn.okcl.im.mapper.ImUserMapper;
+import cn.okcl.im.model.dto.UserEditDto;
 import cn.okcl.im.model.dto.UserLoginDto;
 import cn.okcl.im.model.dto.UserRegisterDto;
 import cn.okcl.im.model.entity.ImUser;
@@ -117,6 +118,31 @@ public class ImUserServiceImpl extends ServiceImpl<ImUserMapper, ImUser> impleme
         UserInfoVo userInfoVo = new UserInfoVo();
         BeanUtils.copyProperties(imUser, userInfoVo);
         return userInfoVo;
+    }
+
+    /**
+     * 更新用户信息
+     *
+     * @param userEditDto 用户编辑DTO
+     * @return 更新结果
+     */
+    @Override
+    public boolean updateUserInfo(UserEditDto userEditDto) {
+        if (ObjectUtils.isEmpty(userEditDto)) {
+            throw new BusinessException(ResultCodeEnum.PARAM_ERROR, "用户编辑信息不能为空");
+        }
+        ImUser imUser = new ImUser();
+        BeanUtils.copyProperties(userEditDto, imUser);
+        //判断用户是否存在
+        LambdaQueryWrapper<ImUser> isExitUser = new LambdaQueryWrapper<ImUser>()
+                .eq(ImUser::getId, userEditDto.getId());
+        ImUser imUserDb = imUserMapper.selectOne(isExitUser);
+        if (ObjectUtils.isEmpty(imUserDb)) {
+            throw new BusinessException(ResultCodeEnum.USER_NOT_EXIST);
+        }
+        //更新用户信息
+        BeanUtils.copyProperties(userEditDto, imUserDb);
+        return imUserMapper.updateById(imUser) > 0;
     }
 }
 

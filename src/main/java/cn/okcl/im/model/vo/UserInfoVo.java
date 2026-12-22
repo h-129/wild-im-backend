@@ -12,4 +12,5 @@ public class UserInfoVo {
     private String nickname;
     private Integer sex;
     private String avatar;
+    private String motto; //个性签名
 }

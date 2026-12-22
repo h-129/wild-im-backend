@@ -1,6 +1,7 @@
 package cn.okcl.im.service;
 
 
+import cn.okcl.im.model.dto.UserEditDto;
 import cn.okcl.im.model.dto.UserLoginDto;
 import cn.okcl.im.model.dto.UserRegisterDto;
 import cn.okcl.im.model.entity.ImUser;
@@ -37,4 +38,12 @@ public interface ImUserService extends IService<ImUser> {
      * @return 用户信息VO
      */
     UserInfoVo getUserInfo(Long userId);
+
+    /**
+     * 更新用户信息
+     *
+     * @param userEditDto 用户编辑DTO
+     * @return 更新结果
+     */
+    boolean updateUserInfo(UserEditDto userEditDto);
 }

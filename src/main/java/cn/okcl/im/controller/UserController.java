@@ -1,14 +1,14 @@
 package cn.okcl.im.controller;
 
 import cn.okcl.im.common.Result;
+import cn.okcl.im.model.dto.UserEditDto;
 import cn.okcl.im.model.vo.UserInfoVo;
 import cn.okcl.im.service.ImUserService;
 import cn.okcl.im.utils.UserHolder;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
 
 /**
  * 用户控制器
@@ -32,5 +32,16 @@ public class UserController {
         log.info("当前登录用户：{}", userId);
         UserInfoVo userInfoVo = imUserService.getUserInfo(userId);
         return Result.success(userInfoVo);
+    }
+
+    /**
+     * 更新用户信息
+     *
+     * @param userEditDto 用户编辑DTO
+     * @return 更新结果
+     */
+    @PutMapping("/info")
+    public Result<Boolean> updateUserInfo(@RequestBody @Validated UserEditDto userEditDto) {
+        return Result.success(imUserService.updateUserInfo(userEditDto));
     }
 }
